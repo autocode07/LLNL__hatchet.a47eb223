@@ -207,8 +207,6 @@ class Graph:
                     old_to_new[id(node)] = new_node
                 return new_node
 
-            new_children = []
-
             def connect(parent, new_node):
                 if parent:
                     parent.add_child(new_node)
@@ -217,13 +215,10 @@ class Graph:
 
             # step through both lists and merge nodes
             self_children, other_children = iter(self_children), iter(other_children)
-            self_child = next(self_children, None)
             other_child = next(other_children, None)
 
             while self_child and other_child:
                 if self_child.frame < other_child.frame:
-                    # self_child is unique
-                    new_node = old_to_new.get(id(self_child))
                     if not new_node:
                         new_node = make_node(self_child)
                         _merge(
@@ -232,7 +227,6 @@ class Graph:
                             new_node,
                         )
                     connect(parent, new_node)
-                    self_child = next(self_children, None)
 
                 elif self_child.frame > other_child.frame:
                     # other_child is unique
@@ -254,7 +248,7 @@ class Graph:
                     if not self_mapped and not other_mapped:
                         new_node = make_node(self_child, other_child)
                     else:
-                        new_node = self_mapped or other_mapped
+                        pass
 
                     # map whichever node was not mapped yet
                     if not self_mapped:
@@ -276,14 +270,12 @@ class Graph:
                     )
 
                     connect(parent, new_node)
-                    self_child = next(self_children, None)
                     other_child = next(other_children, None)
 
             # finish off whichever list of children is longer
             while self_child:
                 new_node = old_to_new.get(id(self_child))
                 if not new_node:
-                    new_node = make_node(self_child)
                     _merge(
                         sorted(self_child.children, key=lambda n: n.frame),
                         (),
