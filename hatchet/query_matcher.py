@@ -338,7 +338,7 @@ class QueryMatcher:
                 return None
             tmp = set(tuple(m) for m in matches)
             matches = [list(t) for t in tmp]
-            return [[node] + m for m in matches]
+            return [m + [node] for m in matches]
         # If the current node doesn't match the current "*" wildcard or
         # the next non-wildcard query node, return None.
         else:
