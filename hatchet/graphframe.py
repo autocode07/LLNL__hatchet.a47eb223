@@ -404,14 +404,14 @@ class GraphFrame:
                     transitive |= rewire(child, new_node or new_parent, visited)
 
             if new_node:
-                # since new_node exists in the squashed graph, we only
-                # need to connect new_node
-                return {new_node}
-            else:
                 # connect parents to the first transitively reachable
                 # new_nodes of nodes we're removing with this squash
                 connections[node] |= transitive
                 return connections[node]
+            else:
+                # since new_node exists in the squashed graph, we only
+                # need to connect new_node
+                return {new_node}
 
         # run rewire for each root and make a new graph
         visited = set()
@@ -774,105 +774,8 @@ class GraphFrame:
         Return:
             (GraphFrame): self's modified graphframe
         """
-        all_metrics = list(
-            set().union(
-                self.exc_metrics, self.inc_metrics, other.exc_metrics, other.inc_metrics
-            )
-        )
-
-        # make two 2D nparrays arrays with two columns:
-        # 1) the hashed value of a node and 2) a numerical index
-        # Many operations are stacked here to reduce the need for storing
-        # large intermediary datasets
-        self_hsh_ndx = np.vstack(
-            (
-                np.array(
-                    [x.__hash__() for x in self.dataframe["node"]], dtype=np.uint64
-                ),
-                self.dataframe.index.values.astype(np.uint64),
-            )
-        ).T
-        other_hsh_ndx = np.vstack(
-            (
-                np.array(
-                    [x.__hash__() for x in other.dataframe["node"]], dtype=np.uint64
-                ),
-                other.dataframe.index.values.astype(np.uint64),
-            )
-        ).T
-
-        # sort our 2D arrays by hashed node value so a binary search can be used
-        # in the cython function fast_not_isin
-        self_hsh_ndx_sorted = self_hsh_ndx[self_hsh_ndx[:, 0].argsort()]
-        other_hsh_ndx_sorted = other_hsh_ndx[other_hsh_ndx[:, 0].argsort()]
-
-        # get nodes that exist in other, but not in self, set metric columns to 0 for
-        # these rows
-        other_not_in_self = other.dataframe[
-            _gfm_cy.fast_not_isin(
-                other_hsh_ndx_sorted,
-                self_hsh_ndx_sorted,
-                other_hsh_ndx_sorted.shape[0],
-                self_hsh_ndx_sorted.shape[0],
-            )
-        ]
-        # get nodes that exist in self, but not in other
-        self_not_in_other = self.dataframe[
-            _gfm_cy.fast_not_isin(
-                self_hsh_ndx_sorted,
-                other_hsh_ndx_sorted,
-                self_hsh_ndx_sorted.shape[0],
-                other_hsh_ndx_sorted.shape[0],
-            )
-        ]
-
-        # if there are missing nodes in either self or other, add a new column
-        # called _missing_node
-        if not self_not_in_other.empty:
-            self.dataframe = self.dataframe.assign(
-                _missing_node=np.zeros(len(self.dataframe), dtype=np.short)
-            )
-        if not other_not_in_self.empty:
-            # initialize with 2 to save filling in later
-            other_not_in_self = other_not_in_self.assign(
-                _missing_node=[int(2) for x in range(len(other_not_in_self))]
-            )
-
-            # add a new column to self if other has nodes not in self
-            if self_not_in_other.empty:
-                self.dataframe["_missing_node"] = np.zeros(
-                    len(self.dataframe), dtype=np.short
-                )
-
-        # get lengths to pass into
-        onis_len = len(other_not_in_self)
-        snio_len = len(self_not_in_other)
-
-        # case where self is a superset of other
-        if snio_len != 0:
-            self_missing_node = self.dataframe["_missing_node"].values
-            snio_indices = self_not_in_other.index.values
-
-            # This function adds 1 to all nodes in self.dataframe['_missing_node'] which
-            # are in self but not in the other graphframe
-            _gfm_cy.insert_one_for_self_nodes(snio_len, self_missing_node, snio_indices)
-            self.dataframe["_missing_node"] = np.array(
-                [n for n in self_missing_node], dtype=np.short
-            )
-
-        # for nodes that only exist in other, set the metric to be nan (since
-        # it's a missing node in self)
-        # replaces individual metric assignments with np.zeros
-        for j in all_metrics:
-            other_not_in_self[j] = np.full(onis_len, np.nan)
-
-        # append missing rows (nodes that exist in other, but not in self) to self's
-        # dataframe
-        self.dataframe = pd.concat(
-            [self.dataframe, other_not_in_self], axis=0, sort=True
-        )
-
-        return self
+        """TODO: Implement this function"""
+        pass
 
     def groupby_aggregate(self, groupby_function, agg_function):
         """Groupby-aggregate dataframe and reindex the Graph.

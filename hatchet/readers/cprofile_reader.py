@@ -94,35 +94,8 @@ class CProfileReader:
 
     def create_graph(self):
         """Performs the creation of our node graph"""
-        try:
-            stats_dict = pstats.Stats(self.pstats_file).__dict__["stats"]
-        except ValueError:
-            print_incomptable_msg(self.pstats_file)
-            raise
-        list_roots = []
-
-        # We iterate through each function/node in our stats dict
-        for dst_module_data, dst_stats in stats_dict.items():
-            dst_name = dst_module_data[NameData.FNCNAME]
-            dst_hnode = self._create_node_and_row(dst_module_data, dst_name, stats_dict)
-
-            # get all parents of our current destination node
-            # create source nodes and link with destination node
-            srcs = self._get_src(dst_stats)
-            if srcs == {}:
-                list_roots.append(dst_hnode)
-            else:
-                for src_module_data in srcs.keys():
-                    src_name = src_module_data[NameData.FNCNAME]
-
-                    if src_name is not None:
-                        src_hnode = self._create_node_and_row(
-                            src_module_data, src_name, stats_dict
-                        )
-                        dst_hnode.add_parent(src_hnode)
-                        src_hnode.add_child(dst_hnode)
-
-        return list_roots
+        """TODO: Implement this function"""
+        pass
 
     def read(self):
         roots = self.create_graph()

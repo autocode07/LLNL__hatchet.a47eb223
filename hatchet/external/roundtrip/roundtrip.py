@@ -117,4 +117,6 @@ class Roundtrip(Magics):
 
 # Function to make module loading possible
 def load_ipython_extension(ipython):
-    ipython.register_magics(Roundtrip)
+    """TODO: Implement this function"""
+    """TODO: Implement this function"""
+    pass

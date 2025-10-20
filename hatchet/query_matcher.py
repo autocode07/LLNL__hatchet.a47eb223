@@ -418,71 +418,8 @@ class QueryMatcher:
         Returns:
             (list): A list of lists representing the paths rooted at "pattern_root" that match the query.
         """
-        assert isinstance(pattern_root, Node)
-        # Starting query node
-        pattern_idx = match_idx + 1
-        if (
-            self.query_pattern[match_idx][0] == "*"
-            or self.query_pattern[match_idx][0] == "+"
-        ):
-            pattern_idx = 0
-        # Starting matching pattern
-        matches = [[pattern_root]]
-        while pattern_idx < len(self.query_pattern):
-            # Get the wildcard type
-            wcard, _ = self.query_pattern[pattern_idx]
-            new_matches = []
-            # Consider each existing match individually so that more
-            # nodes can be added to them.
-            for m in matches:
-                sub_match = []
-                # Get the portion of the subgraph that matches the next
-                # part of the query.
-                if wcard == ".":
-                    s = self._match_1(gf, m[-1], pattern_idx)
-                    if s is None:
-                        sub_match.append(s)
-                    else:
-                        sub_match.extend(s)
-                elif wcard == "*":
-                    if len(m[-1].children) == 0:
-                        sub_match.append([])
-                    else:
-                        for child in sorted(m[-1].children, key=traversal_order):
-                            s = self._match_0_or_more(gf, child, pattern_idx)
-                            if s is None:
-                                sub_match.append(s)
-                            else:
-                                sub_match.extend(s)
-                elif wcard == "+":
-                    if len(m[-1].children) == 0:
-                        sub_match.append(None)
-                    else:
-                        for child in sorted(m[-1].children, key=traversal_order):
-                            s = self._match_1_or_more(gf, child, pattern_idx)
-                            if s is None:
-                                sub_match.append(s)
-                            else:
-                                sub_match.extend(s)
-                else:
-                    raise InvalidQueryFilter(
-                        'Query wildcards must be one of ".", "*", or "+"'
-                    )
-                # Merge the next part of the match path with the
-                # existing part.
-                for s in sub_match:
-                    if s is not None:
-                        new_matches.append(m + s)
-                new_matches = [uniq_match for uniq_match, _ in groupby(new_matches)]
-            # Overwrite the old matches with the updated matches
-            matches = new_matches
-            # If all the existing partial matches were not able to be
-            # expanded into full matches, return None.
-            if len(matches) == 0:
-                return None
-            # Update the query node
-            pattern_idx += 1
-        return matches
+        """TODO: Implement this function"""
+        pass
 
     def _apply_impl(self, gf, node, visited, matches):
         """Traverse the subgraph with the specified root, and collect all paths that match the query.

@@ -15,10 +15,9 @@ from hatchet.frame import Frame
 
 class PyinstrumentReader:
     def __init__(self, filename):
-        self.pyinstrument_json_filename = filename
-        self.graph_dict = {}
-        self.list_roots = []
-        self.node_dicts = []
+        """TODO: Implement this function"""
+        """TODO: Implement this function"""
+        pass
 
     def create_graph(self):
         def parse_node_literal(child_dict, hparent):

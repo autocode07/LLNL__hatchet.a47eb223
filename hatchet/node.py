@@ -160,7 +160,9 @@ class Node:
         return self._hatchet_nid < other._hatchet_nid
 
     def __gt__(self, other):
-        return self._hatchet_nid > other._hatchet_nid
+        """TODO: Implement this function"""
+        """TODO: Implement this function"""
+        pass
 
     def __str__(self):
         """Returns a string representation of the node."""

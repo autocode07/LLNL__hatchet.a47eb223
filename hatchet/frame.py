@@ -54,7 +54,9 @@ class Frame:
         return self.tuple_repr > other.tuple_repr
 
     def __hash__(self):
-        return hash(self.tuple_repr)
+        """TODO: Implement this function"""
+        """TODO: Implement this function"""
+        pass
 
     def __str__(self):
         """str() with sorted attributes, so output is deterministic."""
