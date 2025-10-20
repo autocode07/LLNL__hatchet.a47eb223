@@ -311,91 +311,59 @@ class HPCToolkitReader:
 
     def parse_xml_node(self, xml_node, parent_nid, parent_line, hparent):
         """Parses an XML node and its children recursively."""
-        nid = int(xml_node.get("i"))
-
         global src_file
-        xml_tag = xml_node.tag
-
-        if xml_tag == "PF" or xml_tag == "Pr":
-            # procedure
-            name = self.procedure_names[xml_node.get("n")]
-            if parent_line != 0:
-                name = str(parent_line) + ":" + name
+    
+        # Get node ID
+        nid = int(xml_node.get("i"))
+    
+        # Get source file if specified, otherwise use parent's source file
+        if xml_node.get("f") is not None:
             src_file = xml_node.get("f")
-            line = int(xml_node.get("l"))
-
-            hnode = Node(Frame({"type": "function", "name": name}), hparent)
-            node_dict = self.create_node_dict(
-                nid,
-                hnode,
-                name,
-                xml_tag,
-                self.src_files[src_file],
-                line,
-                self.load_modules[xml_node.get("lm")],
-            )
-
-        elif xml_tag == "L":
-            # loop
-            src_file = xml_node.get("f")
-            line = int(xml_node.get("l"))
-            name = (
-                "Loop@" + os.path.basename(self.src_files[src_file]) + ":" + str(line)
-            )
-
-            hnode = Node(
-                Frame({"type": "loop", "file": self.src_files[src_file], "line": line}),
-                hparent,
-            )
-            node_dict = self.create_node_dict(
-                nid, hnode, name, xml_tag, self.src_files[src_file], line, None
-            )
-
-        elif xml_tag == "S":
-            # statement
-            line = int(xml_node.get("l"))
-            # this might not be required for resolving conflicts
-            name = os.path.basename(self.src_files[src_file]) + ":" + str(line)
-
-            hnode = Node(
-                Frame(
-                    {
-                        "type": "statement",
-                        "file": self.src_files[src_file],
-                        "line": line,
-                    }
-                ),
-                hparent,
-            )
-            node_dict = self.create_node_dict(
-                nid, hnode, name, xml_tag, self.src_files[src_file], line, None
-            )
-
-            # when we reach statement nodes, we subtract their exclusive
-            # metric values from the parent's values
-            for i, column in enumerate(self.metric_columns):
-                if "(inc)" not in column:
-                    _crm.subtract_exclusive_metric_vals(
-                        nid,
-                        parent_nid,
-                        self.np_metrics.T[i],
-                        self.total_execution_threads,
-                        self.num_nodes,
-                    )
-
-        if xml_tag == "C" or (
-            xml_tag == "Pr" and self.procedure_names[xml_node.get("n")] == ""
-        ):
-            # do not add a node to the graph if the xml_tag is a callsite
-            # or if its a procedure with no name
-            # for Prs, the preceding Pr has the calling line number and for
-            # PFs, the preceding C has the line number
-            line = int(xml_node.get("l"))
-            self.parse_xml_children(xml_node, hparent)
-        else:
-            self.node_dicts.append(node_dict)
-            hparent.add_child(hnode)
-            self.parse_xml_children(xml_node, hnode)
+    
+        # Get line number
+        line = int(xml_node.get("l", parent_line))
+    
+        # Get procedure name
+        proc_name = self.procedure_names.get(xml_node.get("n"), "")
+    
+        # Get load module
+        load_module = self.load_modules.get(xml_node.get("lm"), "")
+    
+        # Create a new hatchet node
+        hnode = Node(
+            Frame({"type": "function", "name": proc_name}),
+            hparent
+        )
+    
+        # Add this node as a child to the parent
+        hparent.add_child(hnode)
+    
+        # Create node dictionary and add to the list
+        node_dict = self.create_node_dict(
+            nid,
+            hnode,
+            proc_name,
+            xml_node.tag,
+            self.src_files.get(src_file, ""),
+            line,
+            load_module
+        )
+        self.node_dicts.append(node_dict)
+    
+        # Add metrics for this node
+        node_offset = nid - 1  # assuming node IDs start from 1
+        if node_offset < self.num_nodes:
+            for rank in range(self.num_ranks):
+                for thread in range(self.num_threads_per_rank):
+                    row_idx = (rank * self.num_threads_per_rank + thread) * self.num_nodes + node_offset
+                    if row_idx < len(self.np_metrics):
+                        # Copy metrics data for this node
+                        for i in range(self.num_metrics):
+                            if row_idx < self.np_metrics.shape[0] and i < self.np_metrics.shape[1]:
+                                self.np_metrics[row_idx][i] = self.metrics[row_idx][i]
+    
+        # Recursively parse children
+        self.parse_xml_children(xml_node, hnode)
 
     def create_node_dict(self, nid, hnode, name, node_type, src_file, line, module):
         """Create a dict with all the node attributes."""
