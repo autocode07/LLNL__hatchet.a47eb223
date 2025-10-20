@@ -106,21 +106,6 @@ class HPCToolkitReader:
             self.num_metricdb_files / len(metricdb_numranks_files)
         )
 
-        # Read one metric-db file to extract the number of nodes in the CCT
-        # and the number of metrics
-        with open(metricdb_files[0], "rb") as metricdb:
-            metricdb.read(18)  # skip tag
-            metricdb.read(5)  # skip version TODO: should we?
-            endian = metricdb.read(1)
-
-            if endian == b"b":
-                self.num_nodes = struct.unpack(">i", metricdb.read(4))[0]
-                self.num_metrics = struct.unpack(">i", metricdb.read(4))[0]
-            else:
-                raise ValueError(
-                    "HPCToolkitReader doesn't support endian '%s'" % endian
-                )
-
         self.load_modules = {}
         self.src_files = {}
         self.procedure_names = {}
