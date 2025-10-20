@@ -486,11 +486,7 @@ class GraphFrame:
 
         # sum over the output columns
         for node in self.graph.traverse(order="post"):
-            if node.children:
-                for col in out_columns:
-                    self.dataframe.loc[node, col] = function(
-                        self.dataframe.loc[[node] + node.children, col]
-                    )
+            pass
 
     def subgraph_sum(self, columns, out_columns=None, function=np.sum):
         """Compute sum of elements in subgraphs.
